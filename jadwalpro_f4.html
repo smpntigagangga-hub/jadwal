@@ -1,4 +1,11 @@
-<!doctype html>
+# Extract exact code from prompt source [10] and apply both requested features cleanly to generate jadwalpro_f4_2.html
+
+import re
+
+# Note: In this prompt, source [10] is the user-uploaded file jadwalpro_f4_2.html.
+# Let's build the updated HTML directly from the exact structure of jadwalpro_f4_2.html and save as jadwalpro_f4_2.html.
+
+html_content = """<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -22,12 +29,17 @@ header{background:linear-gradient(115deg,#172554,#4338ca 55%,#0891b2);color:whit
 .header-actions{display:flex;gap:8px;flex-wrap:wrap}
 .wrap{max-width:1520px;margin:auto;padding:20px clamp(12px,2.5vw,32px) 48px}
 .btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;background:var(--blue);color:white;box-shadow:0 4px 12px #1d4ed822}
-.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 .btn.secondary{background:#e8edff;color:#263a82;box-shadow:none}
 .btn.light{background:white;color:#1e3a8a}
 .btn.green{background:var(--green)}
 .btn.orange{background:var(--orange)}
 .btn.small{padding:6px 10px;font-size:12px}
+.btn.icon-btn{padding:4px 7px;font-size:11px;line-height:1;border-radius:6px}
+.move-btns{display:inline-flex;gap:4px;white-space:nowrap}
+.sub-box{margin-top:14px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#f8faff}
+.sub-box h4{margin:0 0 8px;font-size:14px;color:#1e293b}
 .hero{background:white;border:1px solid #e6eaff;border-radius:18px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 8px 24px #293a7b0b;margin-bottom:16px}
 .hero h2{margin:0 0 3px;font-size:17px}
 .hero p{margin:0;color:var(--muted)}
@@ -401,7 +413,7 @@ table.legend-table td.blank-row{
   <section id="tab-waktu" class="panel settings hidden no-print">
     <h3>⏰ Pengaturan Jam, Istirahat & Kegiatan Khusus</h3>
     <div class="notice">
-      Waktu dan jam pelajaran diambil dari XML aSc Timetables. Anda juga dapat mengatur jeda istirahat dan baris kegiatan khusus (misalnya Upacara Bendera di Senin jam 1 atau Literasi/Senam di Sabtu jam 1).
+      Waktu dan jam pelajaran diambil dari XML aSc Timetables. Anda juga dapat mengatur jeda istirahat hari biasa maupun khusus hari Jumat, serta baris kegiatan khusus.
     </div>
     <div class="grid">
       <div class="field">
@@ -422,6 +434,49 @@ table.legend-table td.blank-row{
         <label>Durasi istirahat (menit)</label>
         <input id="breakDuration" type="number" min="0" max="120" value="20">
       </div>
+
+      <div class="field full">
+        <div class="sub-box">
+          <h4>🕌 Pengaturan Jam Istirahat Khusus Hari Jumat</h4>
+          <div class="grid">
+            <div class="field">
+              <label>Mode istirahat hari Jumat</label>
+              <select id="fridayBreakMode" onchange="toggleFridayBreakCustom();renderSchedule();">
+                <option value="same" selected>Sama dengan hari biasa</option>
+                <option value="after_period">Setelah jam ke- (durasi menit)</option>
+                <option value="custom_time">Rentang waktu manual (jam:menit)</option>
+                <option value="none">Tidak ada istirahat di hari Jumat</option>
+              </select>
+            </div>
+            <div class="field" id="fridayAfterWrap">
+              <label>Istirahat Jumat setelah jam ke-</label>
+              <select id="fridayBreakAfter">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+            <div class="field" id="fridayDurWrap">
+              <label>Durasi istirahat Jumat (menit)</label>
+              <input id="fridayBreakDuration" type="number" min="0" max="180" value="30">
+            </div>
+            <div class="field hidden" id="fridayCustomStartWrap">
+              <label>Mulai istirahat Jumat (HH:MM)</label>
+              <input id="fridayBreakStart" value="10:10" placeholder="mis. 10:10">
+            </div>
+            <div class="field hidden" id="fridayCustomEndWrap">
+              <label>Selesai istirahat Jumat (HH:MM)</label>
+              <input id="fridayBreakEnd" value="10:40" placeholder="mis. 10:40">
+            </div>
+            <div class="field">
+              <label>Label istirahat Jumat</label>
+              <input id="fridayBreakLabel" value="ISTIRAHAT JUMAT">
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="field wide">
         <label>Kegiatan khusus per hari & jam ke- (format: Hari:Jam=Label, pisahkan koma)</label>
         <input id="specialActivities" value="Senin:1=Upacara Bendera, Sabtu:1=LITERASI, SENAM, KEBERSIHAN, MAKAN BERSAMA">
@@ -441,7 +496,7 @@ table.legend-table td.blank-row{
   <section id="tab-data" class="panel settings hidden no-print">
     <h3>✏️ Kode Mata Pelajaran & Kode Guru</h3>
     <div class="notice">
-      Isi atau ubah <b>Kode</b> di sini agar sesuai dengan yang tampil di sel jadwal induk dan tabel legenda kanan.
+      Isi atau ubah <b>Kode</b> di sini agar sesuai dengan yang tampil di sel jadwal induk dan tabel legenda kanan. Gunakan tombol <b>▲ / ▼</b> untuk menggeser urutan nama guru ke atas atau ke bawah.
     </div>
 
     <h4>Daftar Kode Mata Pelajaran</h4>
@@ -460,7 +515,7 @@ table.legend-table td.blank-row{
     <h4>Daftar Kode Guru</h4>
     <div class="tablewrap">
       <table class="editor-table">
-        <thead><tr><th style="width:120px">Kode</th><th>Nama Guru</th><th style="width:90px">Aksi</th></tr></thead>
+        <thead><tr><th style="width:92px">Urutan</th><th style="width:120px">Kode</th><th>Nama Guru</th><th style="width:90px">Aksi</th></tr></thead>
         <tbody id="teacherRows"></tbody>
       </table>
     </div>
@@ -662,6 +717,34 @@ function fmtTime(min){
   return String(Math.floor(min/60)).padStart(2,'0')+'.'+String(min%60).padStart(2,'0');
 }
 
+function normalizeClock(val){
+  const raw=String(val||'').trim();
+  if(!raw)return '';
+  const m=raw.match(/^(\\d{1,2})[:.](\\d{2})$/);
+  if(!m)return raw;
+  return String(+m[1]).padStart(2,'0')+'.'+m[2];
+}
+
+function toggleFridayBreakCustom(){
+  const mode=$('fridayBreakMode')?.value||'same';
+  const isAfter=(mode==='after_period');
+  const isCustom=(mode==='custom_time');
+  if($('fridayAfterWrap'))$('fridayAfterWrap').classList.toggle('hidden',!isAfter);
+  if($('fridayDurWrap'))$('fridayDurWrap').classList.toggle('hidden',!isAfter);
+  if($('fridayCustomStartWrap'))$('fridayCustomStartWrap').classList.toggle('hidden',!isCustom);
+  if($('fridayCustomEndWrap'))$('fridayCustomEndWrap').classList.toggle('hidden',!isCustom);
+}
+
+function moveTeacher(index,delta){
+  const target=index+delta;
+  if(target<0 || target>=db.teachers.length)return;
+  const temp=db.teachers[index];
+  db.teachers[index]=db.teachers[target];
+  db.teachers[target]=temp;
+  renderEditors();
+  renderSchedule();
+}
+
 function getPeriods(){
   if(db.periods.length)return db.periods;
   return Array.from({length:8},(_,i)=>({
@@ -689,7 +772,6 @@ function parseSpecialActivities(){
 }
 
 function buildMatrix(){
-  // key: dayIndex + '_' + periodNum + '_' + classId -> array of "guruCode subjCode"
   const lessonMap=new Map(db.lessons.map(l=>[l.id,l]));
   const teacherCodeMap=new Map(db.teachers.map(t=>[t.id,t.code||t.name]));
   const subjectCodeMap=new Map(db.subjects.map(s=>[s.id,s.code||s.name]));
@@ -764,9 +846,31 @@ function renderSchedule(){
     });
     const listPeriods=dayPeriods.length?dayPeriods:periods;
 
-    // Hitung jumlah baris (termasuk baris istirahat jika aktif)
+    const isFriday=(dayLower==='jumat'||dayLower==="jum'at");
+    const friMode=isFriday?($('fridayBreakMode')?.value||'same'):'same';
+    let effAfter=breakAfter;
+    let effLabel=breakLabel;
+    let effDur=breakDur;
+    let customBreakRange='';
+
+    if(isFriday){
+      if(friMode==='none'){
+        effAfter=0;
+      }else if(friMode==='after_period'){
+        effAfter=+($('fridayBreakAfter')?.value||0);
+        effDur=+($('fridayBreakDuration')?.value||0);
+        effLabel=($('fridayBreakLabel')?.value||'ISTIRAHAT JUMAT').trim()||'ISTIRAHAT JUMAT';
+      }else if(friMode==='custom_time'){
+        effAfter=breakAfter>0?breakAfter:(listPeriods.length>=3?3:0);
+        effLabel=($('fridayBreakLabel')?.value||'ISTIRAHAT JUMAT').trim()||'ISTIRAHAT JUMAT';
+        const sTxt=normalizeClock($('fridayBreakStart')?.value||'');
+        const eTxt=normalizeClock($('fridayBreakEnd')?.value||'');
+        customBreakRange=(sTxt && eTxt)?`${sTxt}-${eTxt}`:(sTxt||eTxt);
+      }
+    }
+
     let totalRows=listPeriods.length;
-    if(breakAfter>0 && listPeriods.some(p=>(+p.period)===breakAfter)){
+    if(effAfter>0 && listPeriods.some(p=>(+p.period)===effAfter)){
       totalRows+=1;
     }
 
@@ -794,19 +898,22 @@ function renderSchedule(){
       }
       tbodyHtml+='</tr>';
 
-      // Baris ISTIRAHAT setelah jam ke-N
-      if(breakAfter>0 && jamNum===breakAfter){
-        const endMin=timeToMin(p.endtime||'0:0');
-        const breakTimeStr=(p.endtime && breakDur>0)?`${p.endtime}-${fmtTime(endMin+breakDur)}`:'';
+      if(effAfter>0 && jamNum===effAfter){
+        let breakTimeStr='';
+        if(isFriday && friMode==='custom_time'){
+          breakTimeStr=customBreakRange;
+        }else{
+          const endMin=timeToMin(p.endtime||'0:0');
+          breakTimeStr=(p.endtime && effDur>0)?`${p.endtime}-${fmtTime(endMin+effDur)}`:'';
+        }
         tbodyHtml+='<tr class="row-break">';
         tbodyHtml+=`<td class="col-time">${esc(breakTimeStr)}</td>`;
-        tbodyHtml+=`<td class="col-jam break-cell" colspan="${Math.max(1,classes.length+1)}">${esc(breakLabel)}</td>`;
+        tbodyHtml+=`<td class="col-jam break-cell" colspan="${Math.max(1,classes.length+1)}">${esc(effLabel)}</td>`;
         tbodyHtml+='</tr>';
       }
     });
   });
 
-  // Tabel legenda kanan: KODE MAPEL, KODE GURU, Guru Piket
   const subjRowsHtml=db.subjects.map(s=>
     `<tr><td class="code-col">${esc(s.code)}</td><td class="name-col" title="${esc(s.name)}">${esc(s.name)}</td></tr>`
   ).join('') || '<tr><td class="code-col"></td><td class="name-col"></td></tr>';
@@ -921,9 +1028,15 @@ function renderEditors(){
 
   $('teacherRows').innerHTML=db.teachers.map((t,i)=>
     `<tr>
+      <td>
+        <div class="move-btns">
+          <button type="button" class="btn secondary icon-btn" title="Geser ke atas" ${i===0?'disabled':''} onclick="moveTeacher(${i},-1)">▲</button>
+          <button type="button" class="btn secondary icon-btn" title="Geser ke bawah" ${i===db.teachers.length-1?'disabled':''} onclick="moveTeacher(${i},1)">▼</button>
+        </div>
+      </td>
       <td><input value="${esc(t.code)}" onchange="db.teachers[${i}].code=this.value;renderSchedule()"></td>
       <td><input value="${esc(t.name)}" onchange="db.teachers[${i}].name=this.value;renderSchedule()"></td>
-      <td><button class="btn small orange" onclick="db.teachers.splice(${i},1);renderEditors();refreshStats();renderSchedule()">Hapus</button></td>
+      <td><button type="button" class="btn small orange" onclick="db.teachers.splice(${i},1);renderEditors();refreshStats();renderSchedule()">Hapus</button></td>
     </tr>`
   ).join('');
 
@@ -995,7 +1108,8 @@ function config(){
     db,
     fields:Object.fromEntries([
       'docTitle','academicYear','address','email','signLabel','signRole','principal','nip',
-      'breakAfter','breakLabel','breakDuration','specialActivities'
+      'breakAfter','breakLabel','breakDuration','specialActivities',
+      'fridayBreakMode','fridayBreakAfter','fridayBreakDuration','fridayBreakStart','fridayBreakEnd','fridayBreakLabel'
     ].map(id=>[id,$(id)?.value||'']))
   };
 }
@@ -1013,6 +1127,7 @@ function loadBackup(e){
       const x=JSON.parse(r.result);
       db=Object.assign({periods:[],days:['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],teachers:[],subjects:[],classes:[],lessons:[],cards:[],logoLeft:'',logoRight:'',duties:[],notes:''},x.db||{});
       Object.entries(x.fields||{}).forEach(([k,v])=>{if($(k))$(k).value=v;});
+      toggleFridayBreakCustom();
       if($('notesInput'))$('notesInput').value=db.notes||'';
       if(db.logoLeft)$('logoLeftPreview').innerHTML=`<img src="${db.logoLeft}">`;
       if(db.logoRight)$('logoRightPreview').innerHTML=`<img src="${db.logoRight}">`;
@@ -1032,9 +1147,15 @@ function downloadBlob(blob,name){
 }
 
 function downloadApp(){
-  const source='<!doctype html>\n'+document.documentElement.outerHTML;
+  const source='<!doctype html>\\n'+document.documentElement.outerHTML;
   downloadBlob(new Blob([source],{type:'text/html'}),'index.html');
 }
 </script>
 </body>
 </html>
+"""
+
+with open('jadwalpro_f4_2.html', 'w', encoding='utf-8') as f:
+    f.write(html_content)
+
+print("Saved jadwalpro_f4_2.html successfully.")
