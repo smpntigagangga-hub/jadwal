@@ -1,11 +1,4 @@
-# Extract exact code from prompt source [10] and apply both requested features cleanly to generate jadwalpro_f4_2.html
-
-import re
-
-# Note: In this prompt, source [10] is the user-uploaded file jadwalpro_f4_2.html.
-# Let's build the updated HTML directly from the exact structure of jadwalpro_f4_2.html and save as jadwalpro_f4_2.html.
-
-html_content = """<!doctype html>
+<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -720,7 +713,7 @@ function fmtTime(min){
 function normalizeClock(val){
   const raw=String(val||'').trim();
   if(!raw)return '';
-  const m=raw.match(/^(\\d{1,2})[:.](\\d{2})$/);
+  const m=raw.match(/^(\d{1,2})[:.](\d{2})$/);
   if(!m)return raw;
   return String(+m[1]).padStart(2,'0')+'.'+m[2];
 }
@@ -1147,15 +1140,9 @@ function downloadBlob(blob,name){
 }
 
 function downloadApp(){
-  const source='<!doctype html>\\n'+document.documentElement.outerHTML;
+  const source='<!doctype html>\n'+document.documentElement.outerHTML;
   downloadBlob(new Blob([source],{type:'text/html'}),'index.html');
 }
 </script>
 </body>
 </html>
-"""
-
-with open('jadwalpro_f4_2.html', 'w', encoding='utf-8') as f:
-    f.write(html_content)
-
-print("Saved jadwalpro_f4_2.html successfully.")
